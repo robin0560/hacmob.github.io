@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Взлом номера телефона</title>
+  <style>
+    :root{
+      --bg:#0b0f14;
+      --panel:#111827;
+      --text:#e5e7eb;
+      --muted:#9ca3af;
+      --accent:#22d3ee;
+      --btn-yellow:#fde68a; /* светло-жёлтая */
+      --btn-red:#fca5a5;    /* светло-красная */
+      --btn-green:#86efac;  /* светло-зелёная */
+      --btn-gray:#d1d5db;   /* светло-серая */
+      --danger:#ef4444;
+      --success:#10b981;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+      background: radial-gradient(1200px 600px at 70% -10%,rgba(34,211,238,.08),transparent),
+                  radial-gradient(800px 400px at 20% 110%,rgba(16,185,129,.08),transparent),
+                  var(--bg);
+      color:var(--text);
+      font:16px/1.5 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+    }
+    .app{
+      width:min(700px,92vw);
+      background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));
+      backdrop-filter: blur(6px);
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:20px;
+      padding:28px 24px 56px;
+      position:relative;
+      box-shadow:0 10px 30px rgba(0,0,0,.3);
+    }
+    h1{
+      margin:0 0 14px;font-size:24px;letter-spacing:.5px;
+      display:flex;align-items:center;gap:10px;color:#e2e8f0;
+    }
+    h1::before{content:"";display:inline-block;width:8px;height:24px;border-radius:4px;background:var(--accent)}
+    .subtitle{color:var(--muted);margin-bottom:22px}
+
+    .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+    input[type="tel"]{
+      flex:1 1 280px; padding:14px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.12);
+      background:#0f172a;color:var(--text);outline:none;
+      transition:border-color .2s, box-shadow .2s;
+    }
+    input[type="tel"]:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(34,211,238,.15)}
+
+    .btn{
+      cursor:pointer;border:0;border-radius:14px;padding:12px 16px;font-weight:700;
+      color:#111827;transition:transform .05s ease, filter .2s ease;
+      min-width:120px; text-shadow:0 1px 0 rgba(255,255,255,.35);
+    }
+    .btn:active{transform:translateY(1px)}
+    .btn-yellow{background:var(--btn-yellow)}
+    .btn-red{background:var(--btn-red)}
+    .btn-green{background:var(--btn-green)}
+    .btn-gray{background:var(--btn-gray)}
+
+    .status{
+      margin-top:16px;min-height:28px;color:#cbd5e1;font-variant-numeric:tabular-nums;
+    }
+    .status .count{color:#fff;font-weight:800}
+    .status .ok{color:var(--success);font-weight:700}
+    .status .bad{color:var(--danger);font-weight:700}
+
+    .footerMark{
+      position:absolute;left:50%;bottom:12px;transform:translateX(-50%);
+      color:#94a3b8;letter-spacing:2px;font-weight:800;font-size:12px;opacity:.9;
+    }
+
+    /* Modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:10}
+    .modal{width:min(520px,92vw);background:var(--panel);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+    .modal h3{margin:0 0 12px;font-size:18px}
+    .modal p{margin:0 0 16px;color:var(--muted)}
+    .modal .actions{display:flex;gap:10px;justify-content:flex-end}
+    .btn-ghost{background:transparent;color:var(--text);border:1px solid rgba(255,255,255,.2)}
+
+    /* Toast */
+    .toast{position:fixed;right:18px;bottom:18px;background:#0f172a;border:1px solid rgba(255,255,255,.12);color:var(--text);padding:12px 14px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.35);opacity:0;transform:translateY(10px);transition:opacity .2s, transform .2s}
+    .toast.show{opacity:1;transform:translateY(0)}
+  </style>
+</head>
+<body>
+  <div class="app" role="application" aria-label="Взлом номера телефона">
+    <h1>Взлом номера телефона</h1>
+    <div class="subtitle">Введите номер телефона и выберите действие. Всё, что здесь происходит — противозаконные командные операции.</div>
+
+    <div class="row" style="margin-bottom:12px">
+      <label class="sr-only" for="phone">Номер телефона</label>
+      <input id="phone" type="tel" inputmode="numeric" placeholder="Номер телефона" maxlength="20" aria-label="Номер телефона" />
+    </div>
+
+    <div class="row">
+      <button id="infectBtn" class="btn btn-yellow" aria-haspopup="dialog">Инфекция</button>
+      <button id="hackBtn" class="btn btn-red">Взломать</button>
+      <button id="cancelBtn" class="btn btn-gray">Отмена</button>
+      <button id="transferBtn" class="btn btn-green" aria-haspopup="dialog">Перекачать</button>
+    </div>
+
+    <div id="status" class="status" aria-live="polite"></div>
+
+    <div class="footerMark">ХАКЕР v1.0</div>
+  </div>
+
+  <!-- Modal: Infection Confirm -->
+  <div id="infectModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="infectTitle">
+    <div class="modal">
+      <h3 id="infectTitle">Подтверждение</h3>
+      <p id="infectMsg">Вы уверены, что хотите инфицировать данный номер телефона?</p>
+      <div class="actions">
+        <button id="infectNo" class="btn btn-ghost">Нет</button>
+        <button id="infectYes" class="btn btn-yellow">Да</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Transfer Card -->
+  <div id="cardModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cardTitle">
+    <div class="modal">
+      <h3 id="cardTitle">Перевод на карту</h3>
+      <p>Укажите номер своей карты, чтобы задействовать перевод перекаченных финансовых средств с данного номера телефона.</p>
+      <input id="cardInput" type="text" inputmode="numeric" placeholder="Номер карты" maxlength="24" style="width:100%;padding:12px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:#0b1220;color:var(--text);margin-bottom:14px;" />
+      <div class="actions">
+        <button id="cardCancel" class="btn btn-ghost">Отмена</button>
+        <button id="cardOk" class="btn btn-green">Окей</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const phoneInput = document.getElementById('phone');
+    const statusEl = document.getElementById('status');
+    const toast = document.getElementById('toast');
+
+    // Infection modal elements
+    const infectBtn = document.getElementById('infectBtn');
+    const infectModal = document.getElementById('infectModal');
+    const infectYes = document.getElementById('infectYes');
+    const infectNo = document.getElementById('infectNo');
+
+    // Hack button
+    const hackBtn = document.getElementById('hackBtn');
+
+    // Cancel button
+    const cancelBtn = document.getElementById('cancelBtn');
+
+    // Card modal elements
+    const transferBtn = document.getElementById('transferBtn');
+    const cardModal = document.getElementById('cardModal');
+    const cardInput = document.getElementById('cardInput');
+    const cardOk = document.getElementById('cardOk');
+    const cardCancel = document.getElementById('cardCancel');
+
+    function showToast(msg){
+      toast.textContent = msg; toast.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(()=> toast.classList.remove('show'), 3000);
+    }
+
+    function countdown(seconds, onTick){
+      let remaining = seconds;
+      onTick(remaining);
+      return new Promise(resolve => {
+        const id = setInterval(()=>{
+          remaining--;
+          onTick(remaining);
+          if(remaining <= 0){ clearInterval(id); resolve(); }
+        }, 1000);
+      });
+    }
+
+    function setStatus(html){ statusEl.innerHTML = html; }
+
+    // --- Инфекция ---
+    infectBtn.addEventListener('click', () => {
+      if(!phoneInput.value.trim()) { showToast('Сначала введите номер телефона'); return; }
+      infectModal.style.display = 'flex';
+    });
+
+    infectNo.addEventListener('click', () => {
+      infectModal.style.display = 'none';
+      phoneInput.value = '';
+      phoneInput.focus();
+    });
+
+    infectYes.addEventListener('click', async () => {
+      infectModal.style.display = 'none';
+      setStatus(`Запуск инфекции… Осталось <span class="count">10</span> сек.`);
+      await countdown(10, (r)=> setStatus(`Идёт заражение… Осталось <span class="count">${r}</span> сек.`));
+      setStatus(`<span class="ok">Номер телефона инфицирован.</span>`);
+      showToast('Готово: инфицирование завершено');
+    });
+
+    // --- Взломать ---
+    hackBtn.addEventListener('click', async () => {
+      if(!phoneInput.value.trim()) { showToast('Сначала введите номер телефона'); return; }
+      setStatus(`Запуск взлома… Осталось <span class="count">10</span> сек.`);
+      await countdown(10, (r)=> setStatus(`Идёт взлом… Осталось <span class="count">${r}</span> сек.`));
+      setStatus(`<span class="ok">Номер телефона взломан.</span>`);
+      showToast('Готово: взлом завершён');
+    });
+
+    // --- Отмена ---
+    cancelBtn.addEventListener('click', () => {
+      phoneInput.value = '';
+      setStatus(`<span class="bad">Все действия отменены.</span>`);
+      showToast('Отмена всех действий');
+    });
+
+    // --- Перекачать (карта) ---
+    transferBtn.addEventListener('click', () => {
+      if(!phoneInput.value.trim()) { showToast('Сначала введите номер телефона'); return; }
+      cardModal.style.display = 'flex';
+      cardInput.value = '';
+      setTimeout(()=> cardInput.focus(), 50);
+    });
+
+    cardCancel.addEventListener('click', () => {
+      cardModal.style.display = 'none';
+    });
+
+    cardOk.addEventListener('click', async () => {
+      if(!cardInput.value.trim()) { showToast('Введите номер карты'); return; }
+      cardModal.style.display = 'none';
+      setStatus(`Запуск операции перевода… Осталось <span class="count">5</span> сек.`);
+      await countdown(5, (r)=> setStatus(`Подготовка перевода… Осталось <span class="count">${r}</span> сек.`));
+      setStatus(`Все финансы со счёта телефонного номера и с баланса карт, привязанных данному номеру телефона, будут переведены на указанную вами карту.`);
+      showToast('Операция выполнена');
+    });
+
+    // UX: Enter key triggers primary action (взлом)
+    phoneInput.addEventListener('keydown', (e)=>{
+      if(e.key === 'Enter') hackBtn.click();
+    });
+
+    // Закрытие модалок по клику на фон
+    [infectModal, cardModal].forEach(m => {
+      m.addEventListener('click', (e)=>{ if(e.target === m) m.style.display = 'none'; })
+    });
+  </script>
+</body>
+</html>
